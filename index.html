@@ -452,7 +452,7 @@ footer .link{margin:0}
   <div class="party" id="party"></div>
     <p class="count tally-count"><b id="n">0</b> of 100 lights on</p>
   <p class="sync" id="sync"><span class="dot"></span><span id="syncText">Saved on this device only</span></p>
-  <p class="ver" id="ver">Version Nov 14a · family code <span id="verFam">none</span></p>
+  <p class="ver" id="ver">Version Nov 14b · family code <span id="verFam">none</span></p>
   <p class="streak" id="streak"></p>
   </section>
 
@@ -1362,6 +1362,7 @@ footer .link{margin:0}
     if (dupe > -1 && dupe !== editing) { warn.textContent = pretty(d) + " already has a light (night " + (dupe+1) + ")."; return; }
     var badgesBefore = earnedKeys();
     var oldDate = editing > -1 ? state.nights[editing].d : "";
+    var oldGames = editing > -1 ? state.nights[editing].g.slice() : [];
     if (editing > -1) {
       state.nights[editing] = { d: d, g: g, r: r };
     } else {
@@ -1370,6 +1371,7 @@ footer .link{margin:0}
     }
     sortNights();
     addPlayedGames(g);
+    tidyLeftovers(oldGames);
     save();
     cloudPut({ d: d, g: g, r: r });
     if (oldDate && oldDate !== d) cloudDel(oldDate);
@@ -1396,7 +1398,8 @@ footer .link{margin:0}
     if (editing < 0) return;
     if (confirm("Turn off the light for " + pretty(state.nights[editing].d) + "?")) {
       var gone = state.nights[editing].d;
-      state.nights.splice(editing, 1); save(); cloudDel(gone); render(-1); closeSheet();
+      var goneGames = state.nights[editing].g.slice();
+      state.nights.splice(editing, 1); tidyLeftovers(goneGames); save(); cloudDel(gone); rebuildCollection(); render(-1); closeSheet();
       msg.textContent = "Light turned off.";
     }
   };
@@ -1689,6 +1692,28 @@ footer .link{margin:0}
     }
     if (added) { save(); rebuildCollection(); }
   }
+  // played this winter or in any past winter
+  function playedAnywhere(name){
+    var k = name.toLowerCase();
+    if (playedSet()[k]) return true;
+    for (var i = 0; i < archives.length; i++)
+      for (var j = 0; j < archives[i].nights.length; j++)
+        for (var m = 0; m < archives[i].nights[j].g.length; m++) if (archives[i].nights[j].g[m].toLowerCase() === k) return true;
+    return false;
+  }
+  // when a night's game is renamed or removed, drop the old name from "Our own games" if it was
+  // only a placeholder: one of ours, never played anywhere now, and no players or minutes filled in
+  function tidyLeftovers(names){
+    var changed = false;
+    for (var i = 0; i < names.length; i++) {
+      var idx = findCustom(names[i]);
+      if (idx < 0 || playedAnywhere(names[i])) continue;
+      var c = state.custom[idx];
+      if (c.min || c.max || c.t) continue;
+      state.custom.splice(idx, 1); cloudGameDel(c.n); changed = true;
+    }
+    if (changed) rebuildCollection();
+  }
   function rebuildCollection(){
     COLLECTION = BGG.slice();
     for (var i = 0; i < state.custom.length; i++) {
@@ -1853,7 +1878,7 @@ footer .link{margin:0}
   };
   armed(ownDel, "Remove", "Tap again to confirm", function(){
     if (ownEditing < 0) return;
-    var g = state.custom[ownEditing], played = playedSet()[g.n.toLowerCase()];
+    var g = state.custom[ownEditing], played = playedAnywhere(g.n);
     if (played && !g.off) {
       // played games keep their history: take them off the wheel instead of deleting
       g.off = true; cloudGame(g);
