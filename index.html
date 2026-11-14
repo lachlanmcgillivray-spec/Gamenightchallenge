@@ -480,6 +480,10 @@ footer .link{margin:0}
         <button type="button" class="btn primary" id="csvBtn" style="margin:0 8px 8px 0">Download spreadsheet (CSV)</button>
         <button type="button" class="btn" id="copyBtn" style="margin:0 0 8px 0">Copy as text</button>
       </div>
+      <p style="margin:6px 0 8px">Or save the whole game collection, with players, time, age, plays and ratings.</p>
+      <div class="row" style="text-align:left;margin-top:0">
+        <button type="button" class="btn primary" id="pdfBtn" style="margin:0 0 8px 0">Collection as PDF</button>
+      </div>
       <textarea id="exportText" readonly style="display:none;width:100%;height:160px;font:inherit;font-size:1rem;padding:8px;border-radius:10px;border:2px solid var(--wire);background:var(--off);color:var(--ink)"></textarea>
       <p class="msg" id="exportMsg" style="text-align:left"></p>
     </div>
@@ -1432,6 +1436,61 @@ footer .link{margin:0}
   };
 
 
+  // ---- collection as PDF (uses the browser's Print > Save as PDF) ----
+  function playersText(min, max){
+    if (min && max) return min === max ? String(min) : min + "\u2013" + max;
+    if (min) return min + "+";
+    if (max) return "up to " + max;
+    return "";
+  }
+  function buildCollectionSheet(){
+    var counts = gameCounts(), byName = {}, last = {}, i, k;
+    for (i = 0; i < counts.length; i++) byName[counts[i].name.toLowerCase()] = counts[i];
+    for (i = 0; i < state.nights.length; i++)
+      for (k = 0; k < state.nights[i].g.length; k++) last[state.nights[i].g[k].toLowerCase()] = state.nights[i].d;
+    var rows = [], seen = {};
+    for (i = 0; i < BGG.length; i++) { rows.push({ n: BGG[i][0], min: BGG[i][1], max: BGG[i][2], t: BGG[i][3], age: BGG[i][4], own: false, off: false }); seen[BGG[i][0].toLowerCase()] = 1; }
+    for (i = 0; i < state.custom.length; i++) {
+      var c = state.custom[i];
+      if (!seen[c.n.toLowerCase()]) { rows.push({ n: c.n, min: c.min, max: c.max, t: c.t, age: null, own: true, off: c.off }); seen[c.n.toLowerCase()] = 1; }
+    }
+    rows.sort(function(a, b){ return a.n.toLowerCase() < b.n.toLowerCase() ? -1 : 1; });
+    var played = 0, html = "";
+    for (i = 0; i < rows.length; i++) {
+      var r = rows[i], gc = byName[r.n.toLowerCase()], face = gc ? faceFor(gc.avg) : 0;
+      if (gc) played++;
+      var note = r.own ? (r.off ? "our own game \u00B7 off the spinner" : "our own game") : "";
+      html += "<tr><td><b>" + esc(r.n) + "</b>" + (note ? '<br><span class="pOwn">' + note + "</span>" : "") + "</td>" +
+        "<td>" + playersText(r.min, r.max) + "</td>" +
+        "<td>" + (r.t ? r.t + " min" : "") + "</td>" +
+        "<td>" + (r.age ? r.age + "+" : "") + "</td>" +
+        "<td>" + (gc ? "\u00D7" + gc.n : "") + "</td>" +
+        '<td><span class="pFace">' + (face ? RATINGS[face][0] : "") + "</span> " + (face ? RATINGS[face][1] : "") + "</td>" +
+        "<td>" + (last[r.n.toLowerCase()] ? pretty(last[r.n.toLowerCase()]) + " " + last[r.n.toLowerCase()].slice(0, 4) : "") + "</td></tr>";
+    }
+    var css = "body{font:15px/1.4 'Helvetica Neue',Helvetica,Arial,sans-serif;color:#000;background:#fff;margin:24px}" +
+      "h1{font-size:24px;margin:0 0 4px}p{margin:0 0 6px;color:#444}.tools{margin:12px 0 16px}" +
+      ".tools button{font:inherit;font-weight:bold;padding:8px 16px;border-radius:20px;border:2px solid #333;background:#ffb347;margin-right:8px}" +
+      "table{width:100%;border-collapse:collapse}th{text-align:left;font-size:13px;border-bottom:2px solid #000;padding:5px 6px}" +
+      "td{border-bottom:1px solid #ccc;padding:5px 6px;vertical-align:top}tr{page-break-inside:avoid}" +
+      ".pFace{font-size:20px;line-height:1}.pOwn{font-size:12px;color:#555}" +
+      "@media print{.tools{display:none}body{margin:0}@page{margin:14mm}}";
+    return "<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'>" +
+      "<title>" + esc(state.title) + " - game collection " + today() + "</title><style>" + css + "</style></head><body>" +
+      "<h1>" + esc(state.title) + ": our game collection</h1>" +
+      "<p>" + rows.length + " games \u00B7 " + played + " played \u00B7 " + state.nights.length + " of 100 nights \u00B7 " + pretty(today()) + " " + today().slice(0, 4) + "</p>" +
+      "<p>Ratings: " + RATINGS[3][0] + " " + RATINGS[3][1] + " \u00B7 " + RATINGS[2][0] + " " + RATINGS[2][1] + " \u00B7 " + RATINGS[1][0] + " " + RATINGS[1][1] + " (average of every night it was played)</p>" +
+      "<div class='tools'><button onclick='window.print()'>Print / Save as PDF</button><button onclick='window.close()'>Close</button></div>" +
+      "<table><thead><tr><th>Game</th><th>Players</th><th>Time</th><th>Age</th><th>Played</th><th>Rating</th><th>Last played</th></tr></thead><tbody>" + html + "</tbody></table></body></html>";
+  }
+  document.getElementById("pdfBtn").onclick = function(){
+    var doc = buildCollectionSheet(), w = null;
+    try { w = window.open("", "_blank"); } catch (e) {}
+    if (!w) { exportMsg.textContent = "Your browser blocked the new page. Allow pop-ups for this site and try again."; return; }
+    w.document.open(); w.document.write(doc); w.document.close();
+    exportMsg.textContent = "The collection opened in a new page. Tap \u201CPrint / Save as PDF\u201D there. On an iPad, pinch out on the print preview, then Share to save it as a PDF.";
+  };
+
   // ---- game spinner ----
   // name, min players, max players, minutes, suggested age (from BoardGameGeek)
   var BGG = [["Anarchy Pancakes",2,6,5,6],["Arschmallows",2,6,45,8],["Bananagrams",1,8,15,8],["The Bears and the Bees",2,5,30,6],["Bears vs Babies",2,5,20,8],["The Best Worst Ice Cream",2,5,10,3],["Butts on Things",2,4,20,5],["Cards Against Humanity",4,30,30,16],["Chomp!",2,5,20,5],["Clue: Card Game",3,4,15,8],["Codenames",2,8,15,10],["Codenames: Deep Undercover",4,8,15,16],["Codenames: Duet",2,2,30,12],["Connect Four",2,2,10,5],["Count Your Chickens!",2,4,15,3],["CuBirds",2,5,20,8],["Deduckto",2,4,15,6],["Deer in the Headlights Game",2,6,30,6],["Dog Man: Attack of The Fleas",2,6,null,4],["Dog Man: Flip-O-Rama Game",2,4,null,null],["Dog Man: The Hot Dog Card Game",2,4,null,4],["Dumb Ways to Die",2,5,30,8],["Exploding Kittens",2,5,15,8],["Exploding Kittens: Good vs Evil",2,5,15,6],["Exploding Minions",2,5,15,6],["Fart!",3,6,30,null],["The Floor is Lava",2,6,null,3],["Forbidden Island",2,4,30,8],["Go Nuts for Donuts",2,6,20,6],["GUBS: A Game of Wit and Luck",2,6,20,8],["Guess Who?",2,2,20,4],["Guess Who?: Card Game",2,2,null,4],["Hand-to-Hand Wombat",3,6,15,8],["Happy City",2,5,30,8],["Happy Little Dinosaurs",2,4,60,8],["Happy Salmon",3,8,2,5],["Hisss",2,5,15,3],["Hoot Owl Hoot!",2,4,15,3],["Hoppy Salmon",3,6,2,null],["Hurry Up Chicken Butt",2,6,2,2],["Irr-elephant",1,4,10,null],["Kalah",2,2,10,6],["L.L.A.M.A.",2,6,20,6],["Little Secret",3,9,45,null],["A Little Wordy",2,2,15,8],["Llamas Unleashed",2,8,45,10],["The Logo Board Game",2,6,40,14],["Long Cow",2,5,20,5],["Loose Caboose!",2,4,15,8],["Loot",2,8,20,6],["Mantis",2,6,10,6],["MINDJOB",2,8,30,null],["Monopoly Deal Pocket",2,3,15,8],["Monster Rejects",2,5,null,18],["My First Bananagrams",1,4,20,6],["Oh My Pigeons!",2,5,15,6],["On a Scale of One to T-Rex",2,8,15,6],["Outfoxed!",2,4,20,4],["Pete the Cat: Pizza Pie Game",2,4,null,null],["Phase 10",2,6,45,8],["Poetry for Neanderthals",2,12,15,8],["Power Hungry Pets",2,6,15,8],["Quiddler",1,8,30,8],["Rainbow Bunny Bop",2,4,60,5],["Ransom Notes",3,6,90,12],["Rat-a-Tat Cat",2,6,10,5],["Really Loud Librarians",2,12,20,8],["Rory's Story Cubes",1,12,20,4],["S'quarrels: A Game of Absolute Nuts",2,6,20,6],["SET",1,20,30,6],["Seven Families",2,4,30,null],["Skull",3,6,45,8],["Slamwich",2,6,20,4],["Slap Dragon",2,2,30,null],["Sleeping Queens",2,5,20,5],["Sorry!",2,4,30,5],["Spot it!",2,8,15,4],["Stay Cool",3,7,25,12],["Stone Soup",2,6,15,3],["Sushi Go!",2,5,15,6],["Taco Cat Goat Cheese Pizza",2,8,30,6],["Taco Kitten Pizza",2,6,5,4],["Taco vs Burrito",2,4,45,6],["Tacocat Spelled Backwards",2,2,20,6],["Telestrations: 12 Player Party Pack",4,12,30,8],["That Escalated Quickly",2,8,15,8],["That Sound Game",2,30,120,12],["There's a Moose in the House",2,5,15,5],["Throw Throw Avocado",2,6,15,4],["Throw Throw Burrito",2,6,15,8],["Trash Pandas",2,4,20,6],["Trivial Pursuit: Classic Edition",2,6,90,10],["Trouble",2,4,45,4],["UNO",2,10,30,5],["UNO: Show 'Em No Mercy",2,6,30,6],["UNO: Super Mario",2,10,null,6],["Unstable Unicorns",2,8,60,8],["Wig Out!",2,6,12,4],["Wild Kratts Race Around the World",2,4,null,3],["You Can't Say \"Umm\"",4,12,20,8],["You Lying Sack",2,5,15,null],["You've Got Crabs",4,10,20,8],["Zeus on the Loose",2,5,15,8],["Zombie Kittens",2,5,15,10]];
@@ -1593,7 +1652,8 @@ footer .link{margin:0}
     if (i > -1) openOwn(i);
   };
   ownSave.onclick = function(){
-    var g = cleanCustom({ n: ownName.value, min: ownMin.value, max: ownMax.value, t: ownTime.value });
+    var g = cleanCustom({ n: ownName.value, min: ownMin.value, max: ownMax.value, t: ownTime.value,
+                          off: ownEditing > -1 && state.custom[ownEditing] && state.custom[ownEditing].off === true });
     if (!g) { ownWarn.textContent = "Type the game\u2019s name first."; return; }
     if (BGG_NAMES[g.n.toLowerCase()]) { ownWarn.textContent = g.n + " is already in the collection."; return; }
     var dup = findCustom(g.n);
