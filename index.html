@@ -351,6 +351,52 @@ footer .link{margin:0}
 .ver{text-align:center;font-size:.8rem;color:rgba(255,255,255,.75);margin:6px 0 0;text-shadow:0 1px 2px rgba(0,0,0,.7)}
 
 .tallyMore{margin-top:10px}
+
+/* ---- surprise colours (set per bulb) ---- */
+.bulb.lit .glass{background-color:var(--c,#ffc400);box-shadow:0 0 0 1.5px var(--e,#8a5a00),0 0 16px 5px var(--g,rgba(255,196,0,.9)),0 0 36px 10px var(--g2,rgba(255,196,0,.4))}
+.bulb.lit .num{color:var(--ink,#fff);text-shadow:0 1px 2px rgba(0,0,0,.45)}
+
+/* ---- milestone shapes ---- */
+.bulb.ms .shape{position:absolute;left:-32%;top:-16%;width:164%;height:132%;overflow:visible}
+.bulb.ms .shape path{fill:rgba(255,255,255,.22);stroke:#fff;stroke-width:5;stroke-linejoin:round;
+  filter:drop-shadow(0 0 1.5px rgba(10,12,30,.9)) drop-shadow(0 3px 5px rgba(0,0,0,.5))}
+.bulb.ms .num{z-index:1;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.9);font-weight:800}
+.bulb.ms.lit .shape path{fill:var(--c,#ffc400);filter:drop-shadow(0 0 1.5px var(--e,#8a5a00)) drop-shadow(0 0 8px var(--g,rgba(255,196,0,.9))) drop-shadow(0 0 18px var(--g2,rgba(255,196,0,.4)))}
+.bulb.ms.lit .num{color:var(--ink,#fff)}
+.bulb.ms.next .shape path{stroke:var(--btn);stroke-dasharray:8 6}
+.bulb.ms.ms100 .shape{left:-40%;top:-22%;width:180%;height:144%}
+.bulb.ms.ms100.lit .shape path{fill:#ffc400;filter:drop-shadow(0 0 2px #8a5a00) drop-shadow(0 0 10px rgba(255,196,0,.95)) drop-shadow(0 0 26px rgba(255,160,0,.6))}
+.bulb.ms.ms100.lit .num{color:#3a2500;text-shadow:0 1px 0 rgba(255,255,255,.6)}
+.bulb.ms.pop .shape{-webkit-animation:pop .7s ease;animation:pop .7s ease}
+@media (prefers-reduced-motion: reduce){ .bulb.ms.pop .shape{-webkit-animation:none;animation:none} }
+
+/* ---- ratings ---- */
+.gameItem{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12)}
+.rate{display:flex;gap:6px;flex-wrap:wrap}
+.rateBtn{flex:1 1 0;min-width:0;font:inherit;font-weight:700;font-size:.95rem;padding:6px 4px;border-radius:12px;cursor:pointer;
+  border:1.5px solid rgba(255,255,255,.35);background:rgba(255,255,255,.06);color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.1}
+.rateBtn span{font-size:1.6rem;line-height:1.1;filter:grayscale(.6);opacity:.75}
+.rateBtn.on{background:rgba(255,179,71,.3);border-color:var(--btn);box-shadow:0 0 10px rgba(255,179,71,.5)}
+.rateBtn.on span{filter:none;opacity:1}
+.tallySort{margin:0 0 10px}
+.tally .face{flex:0 0 1.7em;font-size:1.15rem;text-align:center}
+
+/* ---- celebrations ---- */
+.celebrate{position:fixed;left:0;right:0;top:0;bottom:0;z-index:40;display:flex;align-items:center;justify-content:center;
+  padding:calc(16px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
+  background:rgba(5,8,25,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.celebrate[hidden]{display:none}
+#confetti{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:auto}
+.celeCard{position:relative;max-width:420px;width:100%;text-align:center;padding:24px 22px;border-radius:28px;color:#fff;
+  background:linear-gradient(160deg,rgba(255,255,255,.28),rgba(255,255,255,.08)),rgba(30,24,80,.82);
+  border:1px solid rgba(255,255,255,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 20px 50px rgba(0,0,0,.5);
+  -webkit-animation:pop .6s ease;animation:pop .6s ease}
+.celeIcon{font-size:4rem;line-height:1.1}
+.celeCard h2{margin:6px 0 6px;font-size:2rem;line-height:1.1;text-wrap:balance;text-shadow:0 2px 6px rgba(0,0,0,.5)}
+.celeCard p{margin:0 0 8px;font-size:1.15rem;color:#f2eeff}
+.celeGames{font-size:1rem !important;color:#ffd77a !important}
+.celeCard .go{margin-top:8px}
+@media (prefers-reduced-motion: reduce){ .celeCard{-webkit-animation:none;animation:none} }
 </style>
 </head>
 <body>
@@ -377,7 +423,7 @@ footer .link{margin:0}
   <div class="party" id="party"></div>
     <p class="count tally-count"><b id="n">0</b> of 100 lights on</p>
   <p class="sync" id="sync"><span class="dot"></span><span id="syncText">Saved on this device only</span></p>
-  <p class="ver" id="ver">Version Oct 28e · family code <span id="verFam">none</span></p>
+  <p class="ver" id="ver">Version Nov 13b · family code <span id="verFam">none</span></p>
   <p class="streak" id="streak"></p>
   </section>
 
@@ -401,6 +447,9 @@ footer .link{margin:0}
 
   <section class="games">
     <h2>Games we’ve played</h2>
+    <div class="seg tallySort" id="tallySort" role="group" aria-label="Sort games">
+      <button type="button" data-v="played" class="on">Most played</button><button type="button" data-v="loved">Most loved</button>
+    </div>
     <ul class="tally" id="tally"></ul>
     <button type="button" class="collToggle tallyMore" id="tallyMore" hidden></button>
     <p class="empty" id="tallyEmpty">Add a game when you light a bulb and it’ll show up here.</p>
@@ -433,6 +482,17 @@ footer .link{margin:0}
 </div>
 
 <datalist id="collNames"></datalist>
+<div class="celebrate" id="celebrate" hidden>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+  <div class="celeCard" role="dialog" aria-modal="true" aria-labelledby="celeTitle">
+    <div class="celeIcon" id="celeIcon" aria-hidden="true"></div>
+    <h2 id="celeTitle"></h2>
+    <p id="celeText"></p>
+    <p class="celeGames" id="celeGames"></p>
+    <button type="button" class="go" id="celeOk">Yay!</button>
+  </div>
+</div>
+
 <div class="veil" id="ownVeil">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ownTitle">
     <h2 id="ownTitle">Add a game</h2>
@@ -466,6 +526,7 @@ footer .link{margin:0}
       <button type="button" data-v="0" class="on">Any</button><button type="button" data-v="15">Quick (15 min)</button><button type="button" data-v="30">Up to 30</button><button type="button" data-v="99">Longer</button>
     </div>
     <label class="tick"><input type="checkbox" id="kidOnly" checked> Kid-friendly only</label>
+    <label class="tick"><input type="checkbox" id="favOnly"> Only our favourites (rated Awesome) &#x1F929;</label>
     <label class="tick"><input type="checkbox" id="skipRecent" checked> Skip games from the last 7 nights</label>
     <label class="tick"><input type="checkbox" id="newOnly"> Only games we haven&rsquo;t played yet</label>
     <p class="matchCount" id="matchCount"></p>
@@ -536,6 +597,30 @@ footer .link{margin:0}
   }
   function gamesText(n, sep){ return n.g.join(sep || ", "); }
 
+  // ratings: { "uno": 3 } where 3 = Awesome, 2 = Good, 1 = OK
+  var RATINGS = { 3: ["\uD83E\uDD29", "Awesome"], 2: ["\uD83D\uDE04", "Good"], 1: ["\uD83D\uDE42", "OK"] };
+  function cleanRatings(r, g){
+    var out = {};
+    if (!r || typeof r !== "object") return out;
+    for (var i = 0; i < g.length; i++) {
+      var k = g[i].toLowerCase(), v = parseInt(r[k], 10);
+      if (v >= 1 && v <= 3) out[k] = v;
+    }
+    return out;
+  }
+  function mkNight(x){
+    var g = toGames(x.g);
+    return { d: x.d, g: g, r: cleanRatings(x.r, g) };
+  }
+  function rated(n, sep){
+    var parts = [];
+    for (var i = 0; i < n.g.length; i++) {
+      var v = n.r && n.r[n.g[i].toLowerCase()];
+      parts.push(n.g[i] + (v ? " (" + RATINGS[v][1] + ")" : ""));
+    }
+    return parts.join(sep || ", ");
+  }
+
   // games the family adds that aren't in the BoardGameGeek list
   // { n: name, min: players, max: players, t: minutes, off: true when taken off the wheel }
   function num(v, lo, hi){ v = parseInt(v, 10); return v >= lo && v <= hi ? v : null; }
@@ -563,7 +648,7 @@ footer .link{margin:0}
         // older version stored plain date strings
         for (var q = 0; q < s.nights.length; q++) {
           var x = s.nights[q];
-          state.nights.push(typeof x === "string" ? { d: x, g: [] } : { d: x.d, g: toGames(x.g) });
+          state.nights.push(typeof x === "string" ? { d: x, g: [], r: {} } : mkNight(x));
         }
         if (s.custom && s.custom.length !== undefined)
           for (var cq = 0; cq < s.custom.length; cq++) { var cg = cleanCustom(s.custom[cq]); if (cg) state.custom.push(cg); }
@@ -603,7 +688,7 @@ footer .link{margin:0}
   function forgetMerged(code){
     try { localStorage.removeItem("hundred-nights-merged-" + code); localStorage.removeItem("hundred-nights-games-merged-" + code); } catch (e) {}
   }
-  function cloudPut(n){ if (fam) fam.collection("nights").doc(n.d).set({ d: n.d, g: n.g }).then(null, cloudFailed); }
+  function cloudPut(n){ if (fam) fam.collection("nights").doc(n.d).set({ d: n.d, g: n.g, r: n.r || {} }).then(null, cloudFailed); }
   function cloudDel(d){ if (fam) fam.collection("nights").doc(d).delete().then(null, cloudFailed); }
   function cloudGame(g){ if (fam) fam.collection("games").doc(gameId(g.n)).set(g).then(null, cloudFailed); }
   function cloudGameDel(name){ if (fam) fam.collection("games").doc(gameId(name)).delete().then(null, cloudFailed); }
@@ -658,7 +743,7 @@ footer .link{margin:0}
       var list = [], have = {};
       snap.forEach(function(doc){
         var x = doc.data();
-        if (x && typeof x.d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x.d)) { list.push({ d: x.d, g: toGames(x.g) }); have[x.d] = 1; }
+        if (x && typeof x.d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x.d)) { list.push(mkNight(x)); have[x.d] = 1; }
       });
       // wait for the family tracker's real answer before changing anything on this device
       if (first && snap.metadata.fromCache) return;
@@ -705,6 +790,40 @@ footer .link{margin:0}
   function pretty(s){ var p = s.split("-"); return MONTHS[parseInt(p[1],10)-1] + " " + parseInt(p[2],10); }
   function indexOfDate(d){ for (var i = 0; i < state.nights.length; i++) if (state.nights[i].d === d) return i; return -1; }
 
+  // surprise colours: picked from each night's date, so every device shows the same colour,
+  // but nobody can guess it before the bulb lights
+  var BULB_COLOURS = [
+    ["#ffc400", "rgba(255,196,0,.9)",  "rgba(255,196,0,.4)",  "#8a5a00", "#3a2500"],
+    ["#ff2d3d", "rgba(255,45,61,.85)", "rgba(255,45,61,.4)",  "#7a0010", "#fff"],
+    ["#12c95b", "rgba(18,201,91,.85)", "rgba(18,201,91,.4)",  "#045a26", "#fff"],
+    ["#1f7bff", "rgba(31,123,255,.85)","rgba(31,123,255,.4)", "#06327a", "#fff"],
+    ["#9b3dff", "rgba(155,61,255,.85)","rgba(155,61,255,.4)", "#3d0a7a", "#fff"],
+    ["#ff4fb8", "rgba(255,79,184,.85)","rgba(255,79,184,.4)", "#7a0a4a", "#fff"],
+    ["#ff7a1a", "rgba(255,122,26,.9)", "rgba(255,122,26,.4)", "#7a3300", "#fff"],
+    ["#00c9c8", "rgba(0,201,200,.85)", "rgba(0,201,200,.4)",  "#00504f", "#032a2a"]
+  ];
+  function colourIndex(dateStr, prev){
+    var h = 2166136261;
+    for (var i = 0; i < dateStr.length; i++) { h = (h ^ dateStr.charCodeAt(i)) >>> 0; h = Math.imul ? (Math.imul(h, 16777619) >>> 0) : (h * 16777619) >>> 0; }
+    h = (h ^ (h >>> 13)) >>> 0; h = Math.imul ? (Math.imul(h, 1274126177) >>> 0) : (h * 1274126177) >>> 0; h = (h ^ (h >>> 16)) >>> 0;
+    var c = h % BULB_COLOURS.length;
+    if (c === prev) c = (c + 1 + (h >>> 8) % (BULB_COLOURS.length - 1)) % BULB_COLOURS.length;
+    return c;
+  }
+  function paint(b, c){
+    var p = BULB_COLOURS[c];
+    b.style.setProperty("--c", p[0]); b.style.setProperty("--g", p[1]);
+    b.style.setProperty("--g2", p[2]); b.style.setProperty("--e", p[3]); b.style.setProperty("--ink", p[4]);
+  }
+
+  // milestone bulbs get their own shapes
+  var SHAPES = {
+    25: { name: "star", d: "M50 6 L62 40 L97 41 L69 63 L79 98 L50 77 L21 98 L31 63 L3 41 L38 40 Z" },
+    50: { name: "heart", d: "M50 96 C18 74 2 56 2 36 C2 19 15 8 29 8 C39 8 46 14 50 22 C54 14 61 8 71 8 C85 8 98 19 98 36 C98 56 82 74 50 96 Z" },
+    75: { name: "diamond", d: "M26 14 L74 14 L97 40 L50 104 L3 40 Z M3 40 L97 40" },
+    100: { name: "crown", d: "M6 34 L28 56 L50 18 L72 56 L94 34 L84 96 L16 96 Z" }
+  };
+
   // build bulbs
   var strandsEl = document.getElementById("strands");
   var bulbs = [];
@@ -718,7 +837,11 @@ footer .link{margin:0}
       var b = document.createElement("button");
       b.type = "button";
       b.setAttribute("data-i", i);
-      b.innerHTML = '<span class="glass"></span><span class="num">' + (i+1) + '</span>';
+      var shape = SHAPES[i + 1];
+      b.innerHTML = shape
+        ? '<svg class="shape" viewBox="0 -4 100 112" aria-hidden="true"><path d="' + shape.d + '"/></svg><span class="num">' + (i+1) + '</span>'
+        : '<span class="glass"></span><span class="num">' + (i+1) + '</span>';
+      if (shape) b.setAttribute("data-shape", shape.name);
       slot.appendChild(b);
       strand.appendChild(slot);
       bulbs.push(b);
@@ -742,13 +865,17 @@ footer .link{margin:0}
       var gs = state.nights[i].g;
       for (var j = 0; j < gs.length; j++) {
         var g = gs[j], k = g.toLowerCase();
-        if (!map[k]) { map[k] = { name: g, n: 0 }; list.push(map[k]); }
+        if (!map[k]) { map[k] = { name: g, n: 0, rs: 0, rc: 0 }; list.push(map[k]); }
         map[k].n++;
+        var rv = state.nights[i].r && state.nights[i].r[k];
+        if (rv) { map[k].rs += rv; map[k].rc++; }
       }
     }
+    for (var m = 0; m < list.length; m++) list[m].avg = list[m].rc ? list[m].rs / list[m].rc : 0;
     list.sort(function(a,b){ return b.n - a.n; });
     return list;
   }
+  function faceFor(avg){ return avg >= 2.5 ? 3 : avg >= 1.75 ? 2 : avg ? 1 : 0; }
 
   function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 
@@ -851,17 +978,31 @@ footer .link{margin:0}
     }
   }
 
-  var tallyAll = false;
+  var tallyAll = false, tallySort = "played";
+  document.getElementById("tallySort").onclick = function(e){
+    var t = e.target;
+    if (!t || !t.getAttribute || !t.getAttribute("data-v")) return;
+    tallySort = t.getAttribute("data-v");
+    var bs = this.getElementsByTagName("button");
+    for (var i = 0; i < bs.length; i++) bs[i].className = bs[i] === t ? "on" : "";
+    render(-1);
+  };
   document.getElementById("tallyMore").onclick = function(){ tallyAll = !tallyAll; render(-1); };
   function render(popIndex){
     var n = state.nights.length;
     document.getElementById("title").textContent = state.title;
     document.title = state.title;
     document.getElementById("n").textContent = n;
+    var prevColour = -1;
     for (var i = 0; i < 100; i++) {
       var b = bulbs[i];
-      var cls = "bulb c" + (i % 5);
-      if (i < n) { cls += " lit"; if (state.nights[i].g.length) cls += " noted"; }
+      var cls = "bulb" + (SHAPES[i + 1] ? " ms ms" + (i + 1) : "");
+      if (i < n) {
+        cls += " lit";
+        if (state.nights[i].g.length) cls += " noted";
+        prevColour = colourIndex(state.nights[i].d, prevColour);
+        paint(b, i === 99 ? 0 : prevColour);
+      }
       if (i === n) cls += " next";
       if (i === popIndex) cls += " pop";
       b.className = cls;
@@ -884,12 +1025,16 @@ footer .link{margin:0}
     else party.className = "party";
 
     var counts = gameCounts();
+    if (tallySort === "loved") counts.sort(function(a, b){ return (b.avg - a.avg) || (b.n - a.n); });
     var tally = document.getElementById("tally");
     var html = "";
-    var top = counts.length ? counts[0].n : 1;
+    var top = 1;
+    for (var tt = 0; tt < counts.length; tt++) if (counts[tt].n > top) top = counts[tt].n;
     var showN = tallyAll ? counts.length : 8;
     for (var t = 0; t < counts.length && t < showN; t++) {
-      html += '<li><span class="name">' + esc(counts[t].name) + '</span><span class="bar"><span class="fill" style="display:block;width:' +
+      var fc = faceFor(counts[t].avg);
+      html += '<li><span class="face" title="' + (fc ? "Rated " + RATINGS[fc][1] : "Not rated yet") + '">' + (fc ? RATINGS[fc][0] : "\u00B7") + '</span>' +
+        '<span class="name">' + esc(counts[t].name) + '</span><span class="bar"><span class="fill" style="display:block;width:' +
         Math.round(counts[t].n / top * 100) + '%"></span></span><span class="x">\u00D7' + counts[t].n + '</span></li>';
     }
     tally.innerHTML = html;
@@ -907,24 +1052,47 @@ footer .link{margin:0}
   var addGameBtn = document.getElementById("addGame");
   function gameInputs(){ return gameRows.getElementsByTagName("input"); }
   function syncAddBtn(){ addGameBtn.style.display = gameInputs().length >= MAX_GAMES ? "none" : "inline-block"; }
-  function addRow(value, focus){
+  function setRate(item, v){
+    item.setAttribute("data-rate", v || "");
+    var bs = item.getElementsByClassName("rateBtn");
+    for (var i = 0; i < bs.length; i++) {
+      var on = bs[i].getAttribute("data-r") === String(v);
+      bs[i].className = "rateBtn" + (on ? " on" : "");
+      bs[i].setAttribute("aria-pressed", on ? "true" : "false");
+    }
+  }
+  function readRatings(){
+    var items = gameRows.getElementsByClassName("gameItem"), out = {};
+    for (var i = 0; i < items.length; i++) {
+      var name = clean(items[i].getElementsByTagName("input")[0].value), v = parseInt(items[i].getAttribute("data-rate"), 10);
+      if (name && v) out[name.toLowerCase()] = v;
+    }
+    return out;
+  }
+  function addRow(value, focus, rating){
     if (gameInputs().length >= MAX_GAMES) return null;
     var i = gameInputs().length;
-    var row = document.createElement("div");
-    row.className = "gameRow";
-    row.innerHTML = '<input type="text" maxlength="40" autocomplete="off" list="collNames" placeholder="' + (i === 0 ? "Uno, Snakes and Ladders\u2026" : "Another game") + '">' +
-      '<button type="button" class="rm" aria-label="Remove this game">\u00D7</button>';
-    var input = row.getElementsByTagName("input")[0];
+    var item = document.createElement("div");
+    item.className = "gameItem";
+    item.innerHTML = '<div class="gameRow"><input type="text" maxlength="40" autocomplete="off" list="collNames" placeholder="' + (i === 0 ? "Uno, Snakes and Ladders\u2026" : "Another game") + '">' +
+      '<button type="button" class="rm" aria-label="Remove this game">\u00D7</button></div>' +
+      '<div class="rate" role="group" aria-label="How was it?">' +
+        '<button type="button" class="rateBtn" data-r="3" aria-pressed="false"><span>' + RATINGS[3][0] + '</span>' + RATINGS[3][1] + '</button>' +
+        '<button type="button" class="rateBtn" data-r="2" aria-pressed="false"><span>' + RATINGS[2][0] + '</span>' + RATINGS[2][1] + '</button>' +
+        '<button type="button" class="rateBtn" data-r="1" aria-pressed="false"><span>' + RATINGS[1][0] + '</span>' + RATINGS[1][1] + '</button>' +
+      '</div>';
+    var input = item.getElementsByTagName("input")[0];
     input.id = "gameIn" + i;
     input.value = value || "";
-    gameRows.appendChild(row);
+    if (rating) setRate(item, rating);
+    gameRows.appendChild(item);
     syncAddBtn();
     if (focus) input.focus();
     return input;
   }
-  function setRows(list){
+  function setRows(list, ratings){
     gameRows.innerHTML = "";
-    for (var i = 0; i < list.length && i < MAX_GAMES; i++) addRow(list[i]);
+    for (var i = 0; i < list.length && i < MAX_GAMES; i++) addRow(list[i], false, ratings && ratings[list[i].toLowerCase()]);
     if (!list.length) addRow("");
     syncAddBtn();
   }
@@ -936,8 +1104,14 @@ footer .link{margin:0}
   addGameBtn.onclick = function(){ addRow("", true); };
   gameRows.onclick = function(e){
     var t = e.target;
-    if (!t || t.className !== "rm") return;
-    var row = t.parentNode;
+    while (t && t !== gameRows && !(t.className === "rm" || /rateBtn/.test(t.className || ""))) t = t.parentNode;
+    if (!t || t === gameRows) return;
+    if (/rateBtn/.test(t.className)) {
+      var it = t.parentNode.parentNode, v = t.getAttribute("data-r");
+      setRate(it, it.getAttribute("data-rate") === v ? "" : v);
+      return;
+    }
+    var row = t.parentNode.parentNode;
     gameRows.removeChild(row);
     if (!gameInputs().length) addRow("");
     var ins = gameInputs();
@@ -956,7 +1130,7 @@ footer .link{margin:0}
     if (editing > -1) {
       document.getElementById("sheetTitle").textContent = "Night " + (idx+1);
       dateIn.value = state.nights[idx].d;
-      setRows(state.nights[idx].g);
+      setRows(state.nights[idx].g, state.nights[idx].r);
       saveBtn.textContent = "Save";
       delBtn.style.display = "inline-block";
     } else {
@@ -986,6 +1160,7 @@ footer .link{margin:0}
   saveBtn.onclick = function(){
     var d = dateIn.value;
     var g = readRows();
+    var r = cleanRatings(readRatings(), g);
     if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(d)) { warn.textContent = "Pick a date first."; return; }
     if (d > today()) { warn.textContent = "That night hasn\u2019t happened yet!"; return; }
     var dupe = indexOfDate(d);
@@ -993,15 +1168,15 @@ footer .link{margin:0}
     var badgesBefore = earnedKeys();
     var oldDate = editing > -1 ? state.nights[editing].d : "";
     if (editing > -1) {
-      state.nights[editing] = { d: d, g: g };
+      state.nights[editing] = { d: d, g: g, r: r };
     } else {
       if (state.nights.length >= 100) { warn.textContent = "All 100 lights are already on!"; return; }
-      state.nights.push({ d: d, g: g });
+      state.nights.push({ d: d, g: g, r: r });
     }
     sortNights();
     addPlayedGames(g);
     save();
-    cloudPut({ d: d, g: g });
+    cloudPut({ d: d, g: g, r: r });
     if (oldDate && oldDate !== d) cloudDel(oldDate);
     var at = indexOfDate(d);
     render(editing > -1 ? -1 : at);
@@ -1009,6 +1184,7 @@ footer .link{margin:0}
     var left = 100 - state.nights.length;
     msg.textContent = editing > -1 ? "Night " + (at+1) + " updated."
       : "Night " + (at+1) + " lit" + (g.length ? " with " + g.join(", ") : "") + "! " + (left > 0 ? left + " to go." : "That\u2019s all 100!");
+    if (editing < 0) celebrate(state.nights.length);
     var badgesAfter = earnedKeys(), fresh = [];
     for (var bk in badgesAfter) if (!badgesBefore[bk]) fresh.push(badgesAfter[bk]);
     if (fresh.length) {
@@ -1100,13 +1276,13 @@ footer .link{margin:0}
   function buildCsv(){
     var lines = ["Night,Date,Game"];
     for (var i = 0; i < state.nights.length; i++)
-      lines.push((i+1) + "," + state.nights[i].d + "," + csvCell(gamesText(state.nights[i], "; ")));
+      lines.push((i+1) + "," + state.nights[i].d + "," + csvCell(rated(state.nights[i], "; ")));
     return lines.join("\n") + "\n";
   }
   function buildText(){
     var lines = [state.title, state.nights.length + " of 100 nights", ""];
     for (var i = 0; i < state.nights.length; i++)
-      lines.push("Night " + (i+1) + " \u2013 " + pretty(state.nights[i].d) + (state.nights[i].g.length ? ": " + gamesText(state.nights[i]) : ""));
+      lines.push("Night " + (i+1) + " \u2013 " + pretty(state.nights[i].d) + (state.nights[i].g.length ? ": " + rated(state.nights[i]) : ""));
     return lines.join("\n");
   }
 
@@ -1219,6 +1395,64 @@ footer .link{margin:0}
       }
     };
   }
+  // ---- celebrations: milestones and every 7 nights ----
+  var celeEl = document.getElementById("celebrate"), confettiTimer = null;
+  var celeCalm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var MILESTONE_CELE = {
+    25: ["\u2B50", "25 nights!", "A quarter of the way there. Your first star bulb is shining!"],
+    50: ["\uD83D\uDC96", "Halfway! 50 nights!", "50 game nights in the books. The heart bulb is lit!"],
+    75: ["\uD83D\uDC8E", "75 nights!", "The diamond bulb is glowing. The finish line is in sight!"],
+    100: ["\uD83D\uDC51", "100 NIGHTS!", "You did it, champions! Every single light is on."]
+  };
+  function celebrate(n){
+    var m = MILESTONE_CELE[n], icon, title, text, games = "";
+    if (m) { icon = m[0]; title = m[1]; text = m[2]; }
+    else if (n % 7 === 0) {
+      icon = "\uD83C\uDF89"; title = "Week " + (n / 7) + " complete!";
+      text = "Another full week of game nights. That\u2019s " + n + " nights so far!";
+      var seen = {}, list = [];
+      for (var i = Math.max(0, n - 7); i < n; i++)
+        for (var j = 0; j < state.nights[i].g.length; j++) {
+          var k = state.nights[i].g[j].toLowerCase();
+          if (!seen[k]) { seen[k] = 1; list.push(state.nights[i].g[j]); }
+        }
+      if (list.length) games = "This week you played: " + list.join(", ");
+    } else return;
+    document.getElementById("celeIcon").textContent = icon;
+    document.getElementById("celeTitle").textContent = title;
+    document.getElementById("celeText").textContent = text;
+    document.getElementById("celeGames").textContent = games;
+    celeEl.hidden = false;
+    document.getElementById("celeOk").focus();
+    if (!celeCalm) confetti();
+  }
+  function closeCele(){ celeEl.hidden = true; if (confettiTimer) { cancelAnimationFrame(confettiTimer); confettiTimer = null; } }
+  document.getElementById("celeOk").onclick = closeCele;
+  celeEl.onclick = function(e){ if (e.target === celeEl || e.target.id === "confetti") closeCele(); };
+  function confetti(){
+    var cv = document.getElementById("confetti"), ctx = cv.getContext("2d");
+    var W = cv.width = window.innerWidth, H = cv.height = window.innerHeight, bits = [], start = Date.now();
+    for (var i = 0; i < 140; i++) bits.push({
+      x: Math.random() * W, y: -20 - Math.random() * H * 0.6, vx: (Math.random() - 0.5) * 2.4, vy: 2 + Math.random() * 3.5,
+      s: 6 + Math.random() * 7, a: Math.random() * 6.28, va: (Math.random() - 0.5) * 0.3,
+      c: BULB_COLOURS[Math.floor(Math.random() * BULB_COLOURS.length)][0]
+    });
+    (function tick(){
+      ctx.clearRect(0, 0, W, H);
+      var alive = false;
+      for (var i = 0; i < bits.length; i++) {
+        var p = bits[i];
+        p.x += p.vx; p.y += p.vy; p.a += p.va;
+        if (p.y < H + 20) alive = true;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a);
+        ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+        ctx.restore();
+      }
+      confettiTimer = alive && Date.now() - start < 6000 ? requestAnimationFrame(tick) : null;
+      if (!confettiTimer) ctx.clearRect(0, 0, W, H);
+    })();
+  }
+
   // ---- add / edit our own games ----
   var ownVeil = document.getElementById("ownVeil"), ownEditing = -1;
   var ownName = document.getElementById("ownName"), ownMin = document.getElementById("ownMin"),
@@ -1260,7 +1494,12 @@ footer .link{margin:0}
         for (var i = 0; i < state.nights.length; i++) {
           var gs = state.nights[i].g, changed = false;
           for (var j = 0; j < gs.length; j++) if (gs[j].toLowerCase() === old.n.toLowerCase()) { gs[j] = g.n; changed = true; }
-          if (changed) { state.nights[i].g = toGames(gs); cloudPut(state.nights[i]); }
+          if (changed) {
+            var rr = state.nights[i].r || {}, ok = old.n.toLowerCase();
+            if (rr[ok]) { rr[g.n.toLowerCase()] = rr[ok]; if (ok !== g.n.toLowerCase()) delete rr[ok]; }
+            state.nights[i].g = toGames(gs); state.nights[i].r = cleanRatings(rr, state.nights[i].g);
+            cloudPut(state.nights[i]);
+          }
         }
         if (gameId(old.n) !== gameId(g.n)) cloudGameDel(old.n);
       }
@@ -1283,6 +1522,11 @@ footer .link{margin:0}
     save(); rebuildCollection(); render(-1); closeOwn();
   });
 
+  function hasFavourites(){
+    var gc = gameCounts();
+    for (var i = 0; i < gc.length; i++) if (faceFor(gc[i].avg) === 3) return true;
+    return false;
+  }
   function recentGames(){
     var seen = {}, from = state.nights.length - 7;
     for (var i = Math.max(0, from); i < state.nights.length; i++)
@@ -1291,6 +1535,11 @@ footer .link{margin:0}
   }
   function eligible(){
     var kid = document.getElementById("kidOnly").checked;
+    var fav = {};
+    if (document.getElementById("favOnly").checked) {
+      var gc = gameCounts();
+      for (var f = 0; f < gc.length; f++) if (faceFor(gc[f].avg) === 3) fav[gc[f].name.toLowerCase()] = 1;
+    }
     var skip = document.getElementById("skipRecent").checked ? recentGames() : {};
     var played = document.getElementById("newOnly").checked ? playedSet() : {};
     var out = [];
@@ -1301,6 +1550,7 @@ footer .link{margin:0}
       if (filt.time === 30 && !(g[3] && g[3] <= 30)) continue;
       if (filt.time === 99 && !(g[3] && g[3] > 30)) continue;
       if (kid && g[4] && g[4] >= 12) continue;
+      if (document.getElementById("favOnly").checked && !fav[g[0].toLowerCase()]) continue;
       if (skip[g[0].toLowerCase()] || played[g[0].toLowerCase()]) continue;
       out.push(g);
     }
@@ -1310,7 +1560,8 @@ footer .link{margin:0}
 
   function fillWheel(){
     var pool = eligible();
-    matchCount.textContent = pool.length === 0 ? "No games match. Try loosening the filters."
+    matchCount.textContent = pool.length === 0
+        ? (document.getElementById("favOnly").checked && !hasFavourites() ? "No favourites yet. Rate games Awesome when you log a night and they\u2019ll appear here." : "No games match. Try loosening the filters.")
       : pool.length === 1 ? "1 game matches."
       : pool.length > 12 ? pool.length + " games match. The wheel shows 12 of them at random."
       : pool.length + " games match.";
@@ -1387,6 +1638,7 @@ footer .link{margin:0}
   document.getElementById("kidOnly").onchange = function(){ result.hidden = true; fillWheel(); };
   document.getElementById("skipRecent").onchange = function(){ result.hidden = true; fillWheel(); };
   document.getElementById("newOnly").onchange = function(){ result.hidden = true; fillWheel(); };
+  document.getElementById("favOnly").onchange = function(){ result.hidden = true; fillWheel(); };
   spinBtn.onclick = spin;
   document.getElementById("againBtn").onclick = spin;
   document.getElementById("spinOpen").onclick = function(){
