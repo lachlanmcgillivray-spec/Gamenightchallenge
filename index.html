@@ -375,11 +375,11 @@ footer .link{margin:0}
 .rate{display:flex;gap:6px;flex-wrap:wrap}
 .rateBtn{flex:1 1 0;min-width:0;font:inherit;font-weight:700;font-size:.95rem;padding:6px 4px;border-radius:12px;cursor:pointer;
   border:1.5px solid rgba(255,255,255,.35);background:rgba(255,255,255,.06);color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.1}
-.rateBtn span{font-size:1.6rem;line-height:1.1;filter:grayscale(.6);opacity:.75}
+.rateBtn span{font-size:2.6rem;line-height:1.15;filter:grayscale(.6);opacity:.75}
 .rateBtn.on{background:rgba(255,179,71,.3);border-color:var(--btn);box-shadow:0 0 10px rgba(255,179,71,.5)}
 .rateBtn.on span{filter:none;opacity:1}
 .tallySort{margin:0 0 10px}
-.tally .face{flex:0 0 1.7em;font-size:1.15rem;text-align:center}
+.tally .face{-webkit-box-flex:0;-webkit-flex:0 0 1.5em;flex:0 0 1.5em;font-size:2.2rem;line-height:1.1;text-align:center}
 
 /* ---- celebrations ---- */
 .celebrate{position:fixed;left:0;right:0;top:0;bottom:0;z-index:40;display:flex;align-items:center;justify-content:center;
@@ -614,7 +614,7 @@ footer .link{margin:0}
   function gamesText(n, sep){ return n.g.join(sep || ", "); }
 
   // ratings: { "uno": 3 } where 3 = Awesome, 2 = Good, 1 = OK
-  var RATINGS = { 3: ["\uD83E\uDD29", "Awesome"], 2: ["\uD83D\uDE04", "Good"], 1: ["\uD83D\uDE42", "OK"] };
+  var RATINGS = { 3: ["\uD83D\uDC10", "Awesome"], 2: ["\uD83D\uDC2C", "Good"], 1: ["\uD83E\uDDA5", "OK"] }; // goat, dolphin, sloth
   function cleanRatings(r, g){
     var out = {};
     if (!r || typeof r !== "object") return out;
