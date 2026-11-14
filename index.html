@@ -452,7 +452,7 @@ footer .link{margin:0}
   <div class="party" id="party"></div>
     <p class="count tally-count"><b id="n">0</b> of 100 lights on</p>
   <p class="sync" id="sync"><span class="dot"></span><span id="syncText">Saved on this device only</span></p>
-  <p class="ver" id="ver">Version Nov 14b · family code <span id="verFam">none</span></p>
+  <p class="ver" id="ver">Version Nov 14c · family code <span id="verFam">none</span></p>
   <p class="streak" id="streak"></p>
   </section>
 
@@ -1629,10 +1629,10 @@ footer .link{margin:0}
       if (!seen[c.n.toLowerCase()]) { rows.push({ n: c.n, min: c.min, max: c.max, t: c.t, age: null, own: true, off: c.off }); seen[c.n.toLowerCase()] = 1; }
     }
     rows.sort(function(a, b){ return a.n.toLowerCase() < b.n.toLowerCase() ? -1 : 1; });
-    var played = 0, html = "";
+    var played = 0, onShelf = 0, html = "";
     for (i = 0; i < rows.length; i++) {
       var r = rows[i], gc = byName[r.n.toLowerCase()], face = gc ? faceFor(gc.avg) : 0;
-      if (gc) played++;
+      if (!r.off) { onShelf++; if (gc) played++; }
       var note = r.own ? (r.off ? "our own game \u00B7 off the spinner" : "our own game") : "";
       html += "<tr><td><b>" + esc(r.n) + "</b>" + (note ? '<br><span class="pOwn">' + note + "</span>" : "") + "</td>" +
         "<td>" + playersText(r.min, r.max) + "</td>" +
@@ -1652,7 +1652,7 @@ footer .link{margin:0}
     return "<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'>" +
       "<title>" + esc(state.title) + " - game collection " + today() + "</title><style>" + css + "</style></head><body>" +
       "<h1>" + esc(state.title) + ": our game collection</h1>" +
-      "<p>" + rows.length + " games \u00B7 " + played + " played \u00B7 " + state.nights.length + " of 100 nights \u00B7 " + pretty(today()) + " " + today().slice(0, 4) + "</p>" +
+      "<p>" + played + " of " + onShelf + " games played \u00B7 " + state.nights.length + " of 100 nights \u00B7 " + pretty(today()) + " " + today().slice(0, 4) + "</p>" +
       "<p>Ratings: " + RATINGS[3][0] + " " + RATINGS[3][1] + " \u00B7 " + RATINGS[2][0] + " " + RATINGS[2][1] + " \u00B7 " + RATINGS[1][0] + " " + RATINGS[1][1] + " (average of every night it was played)</p>" +
       "<div class='tools'><button onclick='window.print()'>Print / Save as PDF</button><button onclick='window.close()'>Close</button></div>" +
       "<table><thead><tr><th>Game</th><th>Players</th><th>Time</th><th>Age</th><th>Played</th><th>Rating</th><th>Last played</th></tr></thead><tbody>" + html + "</tbody></table></body></html>";
