@@ -370,6 +370,19 @@ footer .link{margin:0}
 .bulb.ms.pop .shape{-webkit-animation:pop .7s ease;animation:pop .7s ease}
 @media (prefers-reduced-motion: reduce){ .bulb.ms.pop .shape{-webkit-animation:none;animation:none} }
 
+/* ---- past winters ---- */
+.pastList{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column}
+.pastBtn{display:block;width:100%;text-align:left;font:inherit;color:#fff;cursor:pointer;margin:0 0 8px;padding:10px 14px;border-radius:16px;
+  border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.1)}
+.pastBtn b{display:block;font-size:1.15rem}
+.pastBtn span{display:block;font-size:.95rem;color:var(--soft)}
+.pastStats{margin:0 0 10px;font-size:1.05rem}
+.pastSheet h3{margin:14px 0 6px;font-size:1.15rem}
+.pastSheet .tally li{font-size:1rem}
+.pastBadges{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap}
+.pastBadges span{display:inline-block;margin:0 6px 6px 0;padding:3px 10px;border-radius:999px;font-size:.92rem;font-weight:700;
+  border:1px solid rgba(255,196,0,.85);background:rgba(255,196,0,.18)}
+
 /* ---- ratings ---- */
 .gameItem{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12)}
 .rate{display:flex;gap:6px;flex-wrap:wrap}
@@ -439,7 +452,7 @@ footer .link{margin:0}
   <div class="party" id="party"></div>
     <p class="count tally-count"><b id="n">0</b> of 100 lights on</p>
   <p class="sync" id="sync"><span class="dot"></span><span id="syncText">Saved on this device only</span></p>
-  <p class="ver" id="ver">Version Nov 13e · family code <span id="verFam">none</span></p>
+  <p class="ver" id="ver">Version Nov 14a · family code <span id="verFam">none</span></p>
   <p class="streak" id="streak"></p>
   </section>
 
@@ -471,6 +484,11 @@ footer .link{margin:0}
     <p class="empty" id="tallyEmpty">Add a game when you light a bulb and it’ll show up here.</p>
   </section>
 
+  <section class="card pastCard" id="pastCard" hidden>
+    <h2>Past winters</h2>
+    <div class="pastList" id="pastList"></div>
+  </section>
+
   <footer>
     <button class="link" id="exportBtn" type="button">Export</button>
     <button class="link" id="setBtn" type="button">Settings</button>
@@ -493,6 +511,12 @@ footer .link{margin:0}
       <label for="famIn" style="margin-top:16px">Family code</label>
       <input id="famIn" maxlength="60" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="fam-\u2026">
       <p class="famNote" id="famNote">Phones with the same family code share the same lights.</p>
+      <label style="margin-top:16px">New winter</label>
+      <p class="famNote" style="margin-top:0">Saves this winter&rsquo;s lights, games, ratings and badges under &ldquo;Past winters&rdquo;, then turns every light off for a fresh start. Your game collection stays.</p>
+      <div class="row" style="text-align:left;margin-top:6px">
+        <button type="button" class="btn primary" id="newWinterBtn" style="margin-left:0">Start a new winter</button>
+      </div>
+      <p class="famNote" id="winterNote" style="margin-top:6px"></p>
       <div class="row">
         <button type="button" class="btn danger" id="resetBtn">Start over</button>
         <button type="button" class="btn" id="saveTitle">Save</button>
@@ -502,6 +526,17 @@ footer .link{margin:0}
 </div>
 
 <datalist id="collNames"></datalist>
+<div class="veil" id="pastVeil">
+  <div class="sheet pastSheet" role="dialog" aria-modal="true" aria-labelledby="pastTitle">
+    <h2 id="pastTitle"></h2>
+    <div id="pastBody"></div>
+    <div class="row">
+      <button type="button" class="btn" id="pastCsv" style="margin-left:0">Download (CSV)</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn primary" id="pastClose">Close</button>
+    </div>
+  </div>
+</div>
 <div class="celebrate" id="celebrate" hidden>
   <canvas id="confetti" aria-hidden="true"></canvas>
   <div class="celeCard" role="dialog" aria-modal="true" aria-labelledby="celeTitle">
@@ -712,6 +747,7 @@ footer .link{margin:0}
   function cloudDel(d){ if (fam) fam.collection("nights").doc(d).delete().then(null, cloudFailed); }
   function cloudGame(g){ if (fam) fam.collection("games").doc(gameId(g.n)).set(g).then(null, cloudFailed); }
   function cloudGameDel(name){ if (fam) fam.collection("games").doc(gameId(name)).delete().then(null, cloudFailed); }
+  function cloudWinterDel(id){ if (fam) fam.collection("winters").doc(id).delete().then(null, cloudFailed); }
   function cloudTitle(t){ if (fam) fam.collection("meta").doc("settings").set({ title: t }).then(null, cloudFailed); }
   var writeError = "";
   function cloudFailed(err){
@@ -789,6 +825,24 @@ footer .link{margin:0}
       else if (snap.metadata.hasPendingWrites) setSync(false, "Sending to the family tracker\u2026 \u00B7 " + lightsTxt);
       else if (!snap.metadata.fromCache) setSync(true, "Synced with the family \u00B7 " + lightsTxt);
     }, function(){ setSync(false, "Couldn\u2019t reach the family tracker. Check the family code in Settings."); }));
+    var wintersFirst = true;
+    unsub.push(fam.collection("winters").onSnapshot(function(snap){
+      if (wintersFirst && snap.metadata.fromCache) return;
+      var list = [], have = {};
+      snap.forEach(function(doc){ var w = cleanWinter(doc.data()); if (w) { list.push(w); have[w.id] = 1; } });
+      if (wintersFirst) {
+        wintersFirst = false;
+        // first time this device joins: send up any winters it saved on its own
+        var mergedKey = "hundred-nights-winters-merged-" + family, merged = false;
+        try { merged = localStorage.getItem(mergedKey) === "1"; } catch (e) {}
+        if (!merged) {
+          for (var i = 0; i < archives.length; i++)
+            if (!have[archives[i].id]) { list.push(archives[i]); fam.collection("winters").doc(archives[i].id).set(archives[i]).then(null, cloudFailed); }
+          try { localStorage.setItem(mergedKey, "1"); } catch (e) {}
+        }
+      }
+      archives = list; sortArchives(); saveArchives(); renderPast();
+    }, function(){}));
     unsub.push(fam.collection("meta").doc("settings").onSnapshot(function(doc){
       var x = doc.exists ? doc.data() : null;
       if (x && typeof x.title === "string" && x.title) { state.title = x.title.slice(0, 40); save(); render(-1); }
@@ -801,6 +855,33 @@ footer .link{margin:0}
   }
   function sortNights(){ state.nights.sort(function(a,b){ return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; }); }
   sortNights();
+
+  // ---- past winters: each saved season is { id, label, title, start, end, saved, nights: [...] } ----
+  var ARCH_KEY = "hundred-nights-winters-v1";
+  var archives = [];
+  function cleanWinter(x){
+    if (!x || typeof x.id !== "string" || !x.nights || x.nights.length === undefined) return null;
+    var ns = [];
+    for (var i = 0; i < x.nights.length && i < 100; i++) {
+      var n = x.nights[i];
+      if (n && typeof n.d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(n.d)) ns.push(mkNight(n));
+    }
+    ns.sort(function(a,b){ return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
+    return { id: x.id.slice(0, 60), label: String(x.label || x.id).slice(0, 60), title: String(x.title || "").slice(0, 40),
+             start: ns.length ? ns[0].d : "", end: ns.length ? ns[ns.length - 1].d : "", saved: String(x.saved || ""), nights: ns };
+  }
+  function sortArchives(){ archives.sort(function(a, b){ return a.start < b.start ? 1 : a.start > b.start ? -1 : 0; }); }
+  function saveArchives(){ try { localStorage.setItem(ARCH_KEY, JSON.stringify(archives)); } catch (e) {} }
+  try {
+    var rawA = JSON.parse(localStorage.getItem(ARCH_KEY) || "[]");
+    for (var ai = 0; ai < rawA.length; ai++) { var wa = cleanWinter(rawA[ai]); if (wa) archives.push(wa); }
+    sortArchives();
+  } catch (e) {}
+  // a winter runs across New Year, so Nov 2026 to Mar 2027 is "Winter 2026-27"
+  function winterLabel(firstDate){
+    var y = parseInt(firstDate.slice(0, 4), 10), m = parseInt(firstDate.slice(5, 7), 10), st = m >= 7 ? y : y - 1;
+    return "Winter " + st + "\u2013" + String(st + 1).slice(2);
+  }
 
   function pad(x){ return x < 10 ? "0" + x : "" + x; }
   function iso(d){ return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()); }
@@ -1436,6 +1517,96 @@ footer .link{margin:0}
   };
 
 
+  // ---- past winters: show, look back, start a new one ----
+  function withNights(list, fn){
+    var keep = state.nights; state.nights = list;
+    try { return fn(); } finally { state.nights = keep; }
+  }
+  function renderPast(){
+    var card = document.getElementById("pastCard");
+    card.hidden = !archives.length;
+    var h = "";
+    for (var i = 0; i < archives.length; i++) {
+      var w = archives[i], top = withNights(w.nights, gameCounts);
+      h += '<button type="button" class="pastBtn" data-w="' + esc(w.id) + '"><b>' + esc(w.label) + '</b><span>' +
+        w.nights.length + " of 100 nights" + (top.length ? " \u00B7 most played: " + esc(top[0].name) : "") + "</span></button>";
+    }
+    document.getElementById("pastList").innerHTML = h;
+  }
+  var pastVeil = document.getElementById("pastVeil"), pastOpen = null;
+  function findWinter(id){ for (var i = 0; i < archives.length; i++) if (archives[i].id === id) return archives[i]; return null; }
+  function openPast(w){
+    pastOpen = w;
+    var s = withNights(w.nights, stats), counts = withNights(w.nights, gameCounts), got = [], i;
+    withNights(w.nights, function(){ for (var b = 0; b < BADGES.length; b++) if (BADGES[b][4](s)) got.push(BADGES[b][1] + " " + BADGES[b][2]); });
+    counts.sort(function(a, b){ return (faceFor(b.avg) - faceFor(a.avg)) || (b.n - a.n); });
+    var games = "";
+    for (i = 0; i < counts.length && i < 12; i++) {
+      var fc = faceFor(counts[i].avg);
+      games += '<li><span class="face">' + (fc ? RATINGS[fc][0] : "\u00B7") + '</span><span class="name">' + esc(counts[i].name) +
+        '</span><span class="x">\u00D7' + counts[i].n + '</span></li>';
+    }
+    document.getElementById("pastTitle").textContent = w.label;
+    document.getElementById("pastBody").innerHTML =
+      (w.title ? "<p class='pastStats'><b>" + esc(w.title) + "</b></p>" : "") +
+      "<p class='pastStats'>\uD83D\uDCA1 <b>" + w.nights.length + "</b> of 100 lights" +
+      (w.start ? " \u00B7 " + pretty(w.start) + " " + w.start.slice(0, 4) + " to " + pretty(w.end) + " " + w.end.slice(0, 4) : "") + "<br>" +
+      "\uD83D\uDD25 Best streak: <b>" + s.best + "</b> night" + (s.best === 1 ? "" : "s") + " \u00B7 \uD83C\uDFB2 <b>" + s.distinct + "</b> different games</p>" +
+      (games ? "<h3>Favourite games</h3><ul class='tally'>" + games + "</ul>" : "") +
+      "<h3>Badges earned (" + got.length + " of " + BADGES.length + ")</h3>" +
+      (got.length ? "<div class='pastBadges'><span>" + got.join("</span><span>") + "</span></div>" : "<p>None this winter.</p>");
+    pastVeil.className = "veil show";
+  }
+  document.getElementById("pastList").onclick = function(e){
+    var t = e.target;
+    while (t && t !== this && !(t.getAttribute && t.getAttribute("data-w") !== null)) t = t.parentNode;
+    if (!t || t === this) return;
+    var w = findWinter(t.getAttribute("data-w"));
+    if (w) openPast(w);
+  };
+  document.getElementById("pastClose").onclick = function(){ pastVeil.className = "veil"; };
+  pastVeil.onclick = function(e){ if (e.target === pastVeil) pastVeil.className = "veil"; };
+  document.getElementById("pastCsv").onclick = function(){
+    if (!pastOpen) return;
+    try {
+      var blob = new Blob([withNights(pastOpen.nights, buildCsv)], { type: "text/csv" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = pastOpen.label.replace(/[^A-Za-z0-9 _-]/g, "-").replace(/\s+/g, "-") + ".csv";
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+    } catch (e) {}
+  };
+
+  var winterNote = document.getElementById("winterNote"), newWinterBtn = document.getElementById("newWinterBtn");
+  function clearForNewWinter(label){
+    for (var r = 0; r < state.nights.length; r++) cloudDel(state.nights[r].d);
+    state.nights = []; save(); render(-1); renderPast();
+    panel.className = "panel"; winterNote.textContent = "";
+    msg.textContent = label + " is saved under Past winters. Night 1 of a new winter is waiting!";
+  }
+  armed(newWinterBtn, "Start a new winter", "Tap again to save this winter and start fresh", function(){
+    if (!state.nights.length) { winterNote.textContent = "There are no lights on yet, so there\u2019s nothing to save."; return; }
+    var label = winterLabel(state.nights[0].d), id = label.toLowerCase().replace(/[^a-z0-9]+/g, "-"), base = label, k = 2;
+    while (findWinter(id)) { label = base + " (" + k + ")"; id = label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-+$/, ""); k++; }
+    var w = cleanWinter({ id: id, label: label, title: state.title, saved: today(), nights: JSON.parse(JSON.stringify(state.nights)) });
+    if (fam) {
+      // wait until the family tracker has the winter safely before turning any lights off
+      newWinterBtn.disabled = true; winterNote.textContent = "Saving " + label + "\u2026";
+      fam.collection("winters").doc(id).set(w).then(function(){
+        newWinterBtn.disabled = false;
+        if (!findWinter(id)) { archives.push(w); sortArchives(); saveArchives(); }
+        clearForNewWinter(label);
+      }, function(err){
+        newWinterBtn.disabled = false;
+        winterNote.textContent = "Couldn\u2019t save the winter (" + ((err && err.code) || "no connection") + "). Nothing was changed. Try again when you\u2019re online.";
+      });
+    } else {
+      archives.push(w); sortArchives(); saveArchives();
+      clearForNewWinter(label);
+    }
+  });
+
   // ---- collection as PDF (uses the browser's Print > Save as PDF) ----
   function playersText(min, max){
     if (min && max) return min === max ? String(min) : min + "\u2013" + max;
@@ -1544,6 +1715,7 @@ footer .link{margin:0}
 
   addPlayedGames(allPlayedNames());
   rebuildCollection();
+  renderPast();
   document.getElementById("collToggle").onclick = function(){
     collOpen = !collOpen;
     this.setAttribute("aria-expanded", collOpen ? "true" : "false");
