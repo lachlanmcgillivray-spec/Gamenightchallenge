@@ -452,7 +452,7 @@ footer .link{margin:0}
   <div class="party" id="party"></div>
     <p class="count tally-count"><b id="n">0</b> of 100 lights on</p>
   <p class="sync" id="sync"><span class="dot"></span><span id="syncText">Saved on this device only</span></p>
-  <p class="ver" id="ver">Version Nov 14c · family code <span id="verFam">none</span></p>
+  <p class="ver" id="ver">Version Nov 14d · family code <span id="verFam">none</span></p>
   <p class="streak" id="streak"></p>
   </section>
 
@@ -1291,6 +1291,25 @@ footer .link{margin:0}
     if (!list.length) addRow("");
     syncAddBtn();
   }
+  // "spot it - food", "Spot it! - Food" and "Spot It Food" are the same game: use the name we already have
+  function nameKey(s){ return String(s).toLowerCase().replace(/[^a-z0-9]+/g, ""); }
+  function knownNameMap(){
+    var map = {}, i, j, k;
+    function add(n){ var key = nameKey(n); if (key && !map[key]) map[key] = n; }
+    for (i = 0; i < state.custom.length; i++) add(state.custom[i].n);
+    for (i = 0; i < BGG.length; i++) add(BGG[i][0]);
+    for (i = 0; i < state.nights.length; i++) for (j = 0; j < state.nights[i].g.length; j++) add(state.nights[i].g[j]);
+    for (k = 0; k < archives.length; k++)
+      for (i = 0; i < archives[k].nights.length; i++) for (j = 0; j < archives[k].nights[i].g.length; j++) add(archives[k].nights[i].g[j]);
+    return map;
+  }
+  function matchKnownNames(){
+    var ins = gameInputs(), map = knownNameMap();
+    for (var i = 0; i < ins.length; i++) {
+      var v = clean(ins[i].value), hit = map[nameKey(v)];
+      if (v && hit && hit !== v) ins[i].value = hit;
+    }
+  }
   function readRows(){
     var ins = gameInputs(), vals = [];
     for (var i = 0; i < ins.length; i++) vals.push(ins[i].value);
@@ -1353,6 +1372,7 @@ footer .link{margin:0}
   veil.onclick = function(e){ if (e.target === veil) closeSheet(); };
 
   saveBtn.onclick = function(){
+    matchKnownNames();
     var d = dateIn.value;
     var g = readRows();
     var r = cleanRatings(readRatings(), g);
@@ -1854,7 +1874,10 @@ footer .link{margin:0}
     if (!g) { ownWarn.textContent = "Type the game\u2019s name first."; return; }
     if (BGG_NAMES[g.n.toLowerCase()]) { ownWarn.textContent = g.n + " is already in the collection."; return; }
     var dup = findCustom(g.n);
-    if (dup > -1 && dup !== ownEditing) { ownWarn.textContent = g.n + " is already one of our games."; return; }
+    for (var di = 0; dup < 0 && di < state.custom.length; di++) if (nameKey(state.custom[di].n) === nameKey(g.n)) dup = di;
+    if (dup > -1 && dup !== ownEditing) { ownWarn.textContent = "We already have " + state.custom[dup].n + "."; return; }
+    for (var bj = 0; bj < BGG.length; bj++)
+      if (nameKey(BGG[bj][0]) === nameKey(g.n)) { ownWarn.textContent = BGG[bj][0] + " is already in the collection."; return; }
     if (ownEditing > -1) {
       var old = state.custom[ownEditing];
       if (old.n !== g.n) {
