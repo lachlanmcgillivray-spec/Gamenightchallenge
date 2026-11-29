@@ -423,6 +423,15 @@ footer .link{margin:0}
 .bulb.art.pop .art{-webkit-animation:pop .7s ease;animation:pop .7s ease}
 @media (max-width:520px){ .bulb.art .num{font-size:.5rem;padding:0 3px;bottom:-28%;background:rgba(10,12,30,.7)} }
 @media (prefers-reduced-motion: reduce){ .bulb.art.pop .art{-webkit-animation:none;animation:none} }
+
+/* ---- streak gaps ---- */
+.gaps{max-width:520px;margin:12px auto 0;padding:12px 16px;border-radius:20px;text-align:center;color:#fff;
+  background:linear-gradient(160deg,rgba(255,255,255,.22),rgba(255,255,255,.06)),rgba(120,60,10,.45);border:1px solid rgba(255,200,120,.7);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.gaps p{margin:0 0 8px;font-size:1rem}
+.gapBtns{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.gapBtn{font:inherit;font-weight:800;font-size:1rem;padding:6px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.7);background:var(--btn);color:var(--btnInk);cursor:pointer}
+.gapMore{margin:8px 0 0 !important;font-size:.9rem !important}
 </style>
 </head>
 <body>
@@ -452,8 +461,9 @@ footer .link{margin:0}
   <div class="party" id="party"></div>
     <p class="count tally-count"><b id="n">0</b> of 100 lights on</p>
   <p class="sync" id="sync"><span class="dot"></span><span id="syncText">Saved on this device only</span></p>
-  <p class="ver" id="ver">Version Nov 14e · family code <span id="verFam">none</span></p>
+  <p class="ver" id="ver">Version Nov 29 · family code <span id="verFam">none</span></p>
   <p class="streak" id="streak"></p>
+  <div class="gaps" id="gaps" hidden></div>
   </section>
 
   <section class="card badgesCard">
@@ -1080,6 +1090,17 @@ footer .link{margin:0}
       for (var j = 0; j < state.nights[i].g.length; j++) s[state.nights[i].g[j].toLowerCase()] = 1;
     return s;
   }
+  function dayStr(n){ var d = new Date(n * 864e5); return d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()); }
+  function findGaps(){
+    if (!state.nights.length) return [];
+    var have = {}, out = [], i;
+    for (i = 0; i < state.nights.length; i++) have[dayNum(state.nights[i].d)] = 1;
+    var first = dayNum(state.nights[0].d), last = dayNum(today()) - 1;
+    for (i = first; i <= last; i++) if (!have[i]) out.push(dayStr(i));
+    return out;
+  }
+  var WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  function prettyDay(s){ var n = dayNum(s); return WEEKDAYS[((n % 7) + 11) % 7] + " " + pretty(s); }
   function stats(){
     var days = [], i, j;
     for (i = 0; i < state.nights.length; i++) days.push(dayNum(state.nights[i].d));
@@ -1135,6 +1156,15 @@ footer .link{margin:0}
     else if (s.best >= 2) st.innerHTML = "Best streak: <b>" + s.best + " nights</b>";
     else st.innerHTML = "";
     st.style.display = st.innerHTML ? "block" : "none";
+    // nights with no light break the streak: point them out so they can be filled in
+    var gaps = findGaps(), gEl = document.getElementById("gaps");
+    if (gaps.length && state.nights.length < 100) {
+      var gh = '<p><b>' + (gaps.length === 1 ? "1 night has" : gaps.length + " nights have") + ' no light</b>, which breaks your streak. ' +
+        'If you played that night, tap it to fill it in:</p><div class="gapBtns">';
+      for (i = 0; i < gaps.length && i < 6; i++) gh += '<button type="button" class="gapBtn" data-d="' + gaps[i] + '">+ ' + prettyDay(gaps[i]) + '</button>';
+      gh += '</div>' + (gaps.length > 6 ? '<p class="gapMore">and ' + (gaps.length - 6) + ' more</p>' : '');
+      gEl.innerHTML = gh; gEl.hidden = false;
+    } else { gEl.innerHTML = ""; gEl.hidden = true; }
     // badges
     var html = "", got = 0;
     for (i = 0; i < BADGES.length; i++) {
@@ -1400,6 +1430,13 @@ footer .link{margin:0}
   var saveBtn = document.getElementById("saveBtn");
   var editing = -1;
 
+  document.getElementById("gaps").onclick = function(e){
+    var t = e.target;
+    while (t && t !== this && !(t.getAttribute && t.getAttribute("data-d"))) t = t.parentNode;
+    if (!t || t === this) return;
+    openSheet("missed");
+    dateIn.value = t.getAttribute("data-d");
+  };
   function openSheet(mode, idx){
     editing = mode === "edit" ? idx : -1;
     warn.textContent = "";
