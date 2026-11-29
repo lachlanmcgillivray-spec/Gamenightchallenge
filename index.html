@@ -432,6 +432,18 @@ footer .link{margin:0}
 .gapBtns{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .gapBtn{font:inherit;font-weight:800;font-size:1rem;padding:6px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.7);background:var(--btn);color:var(--btnInk);cursor:pointer}
 .gapMore{margin:8px 0 0 !important;font-size:.9rem !important}
+
+/* ---- month tags on the string ---- */
+.monthTag{position:absolute;left:50%;top:-15px;z-index:3;-webkit-transform:translateX(-50%);transform:translateX(-50%);
+  white-space:nowrap;font-size:.72rem;font-weight:800;line-height:1.3;padding:0 7px;border-radius:999px;pointer-events:none;
+  background:#fff;color:#1d2a4d;box-shadow:0 1px 4px rgba(0,0,0,.5);letter-spacing:.02em}
+@media (max-width:520px){ .monthTag{font-size:.56rem;padding:0 4px;top:-13px} }
+
+/* red halo on the first light of each month */
+.bulb.monthStart:before{content:"";position:absolute;left:-34%;right:-34%;top:-20%;bottom:-20%;z-index:2;pointer-events:none;border-radius:50%;
+  border:3px solid #ff2d3d;box-shadow:0 0 10px 3px rgba(255,45,61,.85),inset 0 0 8px 1px rgba(255,45,61,.6)}
+.bulb.art.monthStart:before,.bulb.ms.monthStart:before{left:-50%;right:-50%;top:-30%;bottom:-30%}
+@media (max-width:520px){ .bulb.monthStart:before{border-width:2px} }
 </style>
 </head>
 <body>
@@ -461,7 +473,7 @@ footer .link{margin:0}
   <div class="party" id="party"></div>
     <p class="count tally-count"><b id="n">0</b> of 100 lights on</p>
   <p class="sync" id="sync"><span class="dot"></span><span id="syncText">Saved on this device only</span></p>
-  <p class="ver" id="ver">Version Nov 29 · family code <span id="verFam">none</span></p>
+  <p class="ver" id="ver">Version Nov 29b · family code <span id="verFam">none</span></p>
   <p class="streak" id="streak"></p>
   <div class="gaps" id="gaps" hidden></div>
   </section>
@@ -1011,6 +1023,12 @@ footer .link{margin:0}
   var ART_NAMES = { maple: "maple leaf", leaf: "leaf", acorn: "acorn", ghost: "ghost", candycane: "candy cane", snowflake: "snowflake",
     tree: "Christmas tree", ornament: "ornament", elf: "elf", reindeer: "reindeer", santa: "Santa", mitten: "mitten", snowman: "snowman",
     partyhat: "party hat", valentine: "Valentine heart" };
+  function setMonthTag(b, text){
+    var slot = b.parentNode, tag = slot.getElementsByClassName("monthTag")[0];
+    if (!text) { if (tag) slot.removeChild(tag); return; }
+    if (!tag) { tag = document.createElement("span"); tag.className = "monthTag"; tag.setAttribute("aria-hidden", "true"); slot.appendChild(tag); }
+    tag.textContent = text;
+  }
   function setArt(b, i, key){
     if ((b.getAttribute("data-art") || "") === key) return;
     b.setAttribute("data-art", key);
@@ -1217,7 +1235,7 @@ footer .link{margin:0}
     document.getElementById("title").textContent = state.title;
     document.title = state.title;
     document.getElementById("n").textContent = n;
-    var prevHex = "", prevArt = "";
+    var prevHex = "", prevArt = "", prevMonth = "";
     for (var i = 0; i < 100; i++) {
       var b = bulbs[i];
       var cls = "bulb" + (SHAPES[i + 1] ? " ms ms" + (i + 1) : "");
@@ -1232,6 +1250,16 @@ footer .link{margin:0}
       }
       if (!SHAPES[i + 1]) setArt(b, i, artKey);
       if (artKey) cls += " art";
+      // a date tag on the first light, and on the first light of each new month
+      var tagText = "";
+      if (i < n) {
+        var mon = state.nights[i].d.slice(0, 7);
+        if (mon !== prevMonth) tagText = pretty(state.nights[i].d);
+        prevMonth = mon;
+        b.title = prettyDay(state.nights[i].d);
+      } else b.removeAttribute("title");
+      setMonthTag(b, tagText);
+      if (tagText) cls += " monthStart";
       if (i === n) cls += " next";
       if (i === popIndex) cls += " pop";
       b.className = cls;
