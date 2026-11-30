@@ -455,6 +455,20 @@ footer .link{margin:0}
 .badge.master .bIcon{font-size:2.6rem}
 .badge.master .bName{font-size:1.2rem}
 .badge.master.got{background:linear-gradient(160deg,rgba(255,224,120,.55),rgba(255,150,40,.25));box-shadow:0 0 24px rgba(255,196,0,.6),inset 0 1px 0 rgba(255,255,255,.6)}
+
+/* ---- milestone faces ---- */
+.miles{gap:14px}
+.miles li{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:76px;padding:8px 12px 6px;border-radius:22px;line-height:1}
+.miles .mFace{font-size:2.6rem;line-height:1.1;filter:grayscale(1) brightness(.85);opacity:.45;-webkit-transition:filter .4s,opacity .4s,transform .4s;transition:filter .4s,opacity .4s,transform .4s}
+.miles .mNum{margin-top:4px;font-size:1rem;font-weight:800}
+.miles li.got{background:linear-gradient(160deg,rgba(255,224,120,.45),rgba(255,140,40,.18)),var(--glassShade);border-color:#ffc400;
+  box-shadow:inset 0 1px 0 var(--glassHi),0 0 18px rgba(255,196,0,.7)}
+.miles li.got .mFace{filter:none;opacity:1;-webkit-transform:scale(1.12) rotate(-6deg);transform:scale(1.12) rotate(-6deg);
+  -webkit-animation:wiggle 2.4s ease-in-out infinite;animation:wiggle 2.4s ease-in-out infinite}
+@-webkit-keyframes wiggle{0%,100%{-webkit-transform:scale(1.12) rotate(-6deg)}50%{-webkit-transform:scale(1.18) rotate(6deg)}}
+@keyframes wiggle{0%,100%{transform:scale(1.12) rotate(-6deg)}50%{transform:scale(1.18) rotate(6deg)}}
+@media (max-width:520px){ .miles{gap:8px} .miles li{min-width:62px;padding:6px 8px 5px} .miles .mFace{font-size:2rem} .miles .mNum{font-size:.85rem} }
+@media (prefers-reduced-motion: reduce){ .miles li.got .mFace{-webkit-animation:none;animation:none} }
 </style>
 </head>
 <body>
@@ -479,12 +493,12 @@ footer .link{margin:0}
   </div>
 
   <ul class="miles" id="miles">
-    <li data-m="25">25</li><li data-m="50">50</li><li data-m="75">75</li><li data-m="100">100</li>
+    <li data-m="25" data-face="&#x1F978;"><span class="mFace" aria-hidden="true">&#x1F978;</span><span class="mNum">25</span></li><li data-m="50" data-face="&#x1F631;"><span class="mFace" aria-hidden="true">&#x1F631;</span><span class="mNum">50</span></li><li data-m="75" data-face="&#x1F63B;"><span class="mFace" aria-hidden="true">&#x1F63B;</span><span class="mNum">75</span></li><li data-m="100" data-face="&#x1F92F;"><span class="mFace" aria-hidden="true">&#x1F92F;</span><span class="mNum">100</span></li>
   </ul>
   <div class="party" id="party"></div>
     <p class="count tally-count"><b id="n">0</b> of 100 lights on</p>
   <p class="sync" id="sync"><span class="dot"></span><span id="syncText">Saved on this device only</span></p>
-  <p class="ver" id="ver">Version Nov 29c · family code <span id="verFam">none</span></p>
+  <p class="ver" id="ver">Version Nov 29d · family code <span id="verFam">none</span></p>
   <p class="streak" id="streak"></p>
   <div class="gaps" id="gaps" hidden></div>
   </section>
@@ -1387,7 +1401,11 @@ footer .link{margin:0}
       lis[k].className = n >= m ? "got" : "";
       if (n >= m) best = m;
     }
-    if (best) { party.textContent = CHEERS[best]; party.className = "party show"; }
+    if (best) {
+      var faceLi = document.querySelector('#miles li[data-m="' + best + '"]');
+      party.textContent = (faceLi ? faceLi.getAttribute("data-face") + " " : "") + CHEERS[best];
+      party.className = "party show";
+    }
     else party.className = "party";
 
     var counts = gameCounts();
